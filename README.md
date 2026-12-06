@@ -32,7 +32,7 @@ The firmware polls every 20 ms. It confirms a new class after at least 200 ms in
 
 ## Build and test
 
-Requires Arduino CLI 1.6.0, Arduino AVR Boards 1.8.6, a C++11 compiler for native tests, Node.js 22+, and Python 3.11+. Commands below use a POSIX shell from the repository root.
+Requires Arduino CLI 1.6.0, Arduino AVR Boards 1.8.6, a C++11 compiler for native tests, Node.js 22+, Python 3.11+ and JDK 17+. Commands below use a POSIX shell from the repository root.
 
 ```sh
 arduino-cli core update-index
@@ -48,7 +48,24 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 python tools/inspect_capture.py examples/serial-session.csv
 ```
 
-The native suite exercises the state machine without Arduino libraries, including band edges and time rollover. The emulator suite runs the **compiled Uno HEX**, drives the emulated ADC, and observes serial output and the LED pin. It exercises software behavior at chosen voltages. CI builds for the board, runs the three test layers, and retains the firmware binary as a build artifact.
+The native suite exercises the state machine without Arduino libraries, including band edges and time rollover. The emulator suite runs the **compiled Uno HEX**, drives the emulated ADC, and observes serial output and the LED pin. CI builds the firmware and saves the Uno binary and fixture capture as artifacts.
+
+## Run a virtual fixture acceptance test
+
+After the firmware build and `npm ci`, run these commands in order:
+
+```sh
+node tools/capture_fixture.mjs fixtures/acceptance.tsv build/fixture-capture.tsv
+javac --release 17 -Xlint:all -Werror -d build/java acceptance/FixtureAcceptance.java acceptance/FixtureAcceptanceTest.java
+java -cp build/java FixtureAcceptance fixtures/acceptance.tsv build/fixture-capture.tsv
+java -cp build/java FixtureAcceptanceTest fixtures/acceptance.tsv build/fixture-capture.tsv
+```
+
+[The fixture plan](fixtures/acceptance.tsv) includes nine steps from a cold boot. AVR8js applies the specified millivolts to A0 for each dwell. The capture tool timestamps newline-terminated UART records on the emulator clock. At each dwell endpoint it records D13 and reads back the A0 voltage setting from the emulator. Java checks those settings against the plan, then compares the records against the expected sequence, ADC ranges, classifications and qualification windows. Quiet steps require zero complete serial records and the specified LED level at the endpoint. Partial UART lines and LED changes between endpoints are outside this fixture's observations. Each failing verdict names the step and the mismatch. It exits with status 1 on failure.
+
+For example, the short-to-ground step holds A0 at 0 mV for 300 ms. It expects one `short` record with ADC between 0 and 2 and a high LED at the end. Recovery restores 2,500 mV and checks for `normal` and a low LED. The timing windows account for the 20 ms sampling cadence, serial transmission and millisecond timer resolution. ADC limits are for this ideal emulator model. A physical fixture would require measured tolerances, calibration and an independent source of electrical measurements.
+
+The supplied plan prints `PASS: 9 fixture steps, 6 UART transitions`. The Java regression suite edits thirteen copies of that passing capture and checks the rejection reason for each. It also changes a stimulus voltage in the plan and checks that the old capture fails against the new plan. [Example observations and measured results](docs/verification.md#virtual-fixture-acceptance).
 
 ## Serial interface
 

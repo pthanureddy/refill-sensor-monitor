@@ -1,0 +1,10 @@
+step	millivolts	duration_ms	event	adc_min	adc_max	delay_min_ms	delay_max_ms	led
+boot-normal	2500	300	normal	510	514	198	230	LOW
+brief-refill	1667	100	none	-	-	-	-	LOW
+settle-normal	2500	180	none	-	-	-	-	LOW
+held-refill	1667	300	refill	339	343	198	230	HIGH
+hold-refill	1700	250	none	-	-	-	-	HIGH
+open-lead	5000	300	open	1021	1023	198	230	HIGH
+short-to-ground	0	300	short	0	2	198	230	HIGH
+off-band	3600	300	invalid	735	739	198	230	HIGH
+recovery	2500	300	normal	510	514	198	230	LOW

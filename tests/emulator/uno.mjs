@@ -29,7 +29,7 @@ function loadSketch() {
 }
 
 export class Uno {
-  constructor() {
+  constructor(onLine = () => {}) {
     this.cpu = new CPU(loadSketch());
     this.timer = new AVRTimer(this.cpu, timer0Config);
     this.portB = new AVRIOPort(this.cpu, portBConfig);
@@ -45,7 +45,9 @@ export class Uno {
       convert(input);
     };
     this.serial.onLineTransmit = (raw) => {
-      this.lines.push(raw.replace(/\r$/, ""));
+      const line = raw.replace(/\r$/, "");
+      this.lines.push(line);
+      onLine(line, this.millis);
     };
   }
 
