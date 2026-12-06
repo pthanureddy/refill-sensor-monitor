@@ -1,0 +1,6 @@
+LEVEL,1,1,200,normal,512
+LEVEL,1,2,500,refill,341
+LEVEL,1,3,800,open,1023
+LEVEL,1,4,1100,short,0
+LEVEL,1,5,1400,invalid,737
+LEVEL,1,6,1700,normal,512

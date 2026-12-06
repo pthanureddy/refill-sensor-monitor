@@ -1,0 +1,16 @@
+{
+  "name": "refill-sensor-monitor-emulator",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/emulator/refill-monitor.test.mjs"
+  },
+  "devDependencies": {
+    "avr8js": "0.21.1",
+    "nrf-intel-hex": "1.4.0"
+  }
+}

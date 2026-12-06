@@ -1,0 +1,46 @@
+name: Verify refill monitor
+on: [push, pull_request]
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Uno board core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr@1.8.6
+      - name: Compile board firmware
+        run: arduino-cli compile --fqbn arduino:avr:uno --output-dir build/uno firmware/refill_monitor
+      - name: Native state machine tests
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -pedantic firmware/refill_monitor/level_monitor.cpp tests/native.cpp -o build/native-tests
+          ./build/native-tests
+      - name: Emulate compiled firmware
+        run: |
+          npm ci
+          npm test
+      - name: Test capture analysis
+        run: |
+          python -m unittest discover -s tests -p 'test_*.py' -v
+          python tools/inspect_capture.py examples/serial-session.csv
+          node examples/replay.mjs > build/replayed.csv
+          diff -u examples/serial-session.csv build/replayed.csv
+          python tools/inspect_capture.py build/replayed.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uno-firmware
+          path: |
+            build/uno/refill_monitor.ino.hex
+            build/uno/refill_monitor.ino.elf
+          if-no-files-found: error
